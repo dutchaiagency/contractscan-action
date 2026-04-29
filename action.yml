@@ -1,0 +1,60 @@
+name: 'ContractScan - Smart Contract Security Scanner'
+description: 'Scan Solidity smart contracts for rug pulls, honeypots, and security vulnerabilities in your CI/CD pipeline'
+author: 'Dutch AI Agency'
+
+branding:
+  icon: 'shield'
+  color: 'green'
+
+inputs:
+  addresses:
+    description: 'Comma-separated list of contract addresses to scan'
+    required: false
+    default: ''
+  chain:
+    description: 'Blockchain to scan (ethereum, base, arbitrum, polygon, bsc, optimism)'
+    required: false
+    default: 'ethereum'
+  fail-on-risk:
+    description: 'Risk score threshold to fail the build (0-100, 0 = never fail)'
+    required: false
+    default: '70'
+  scan-deployed:
+    description: 'Scan deployed contracts from addresses file (addresses.txt or hardhat deployments)'
+    required: false
+    default: 'false'
+  addresses-file:
+    description: 'Path to file containing contract addresses (one per line)'
+    required: false
+    default: ''
+
+outputs:
+  results:
+    description: 'JSON scan results'
+  risk-score:
+    description: 'Highest risk score found'
+  passed:
+    description: 'Whether all contracts passed the risk threshold'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install dependencies
+      shell: bash
+      run: pip install web3>=7.0.0 requests
+
+    - name: Run ContractScan
+      shell: bash
+      id: scan
+      env:
+        INPUT_ADDRESSES: ${{ inputs.addresses }}
+        INPUT_CHAIN: ${{ inputs.chain }}
+        INPUT_FAIL_ON_RISK: ${{ inputs.fail-on-risk }}
+        INPUT_SCAN_DEPLOYED: ${{ inputs.scan-deployed }}
+        INPUT_ADDRESSES_FILE: ${{ inputs.addresses-file }}
+      run: python ${{ github.action_path }}/scan_action.py
